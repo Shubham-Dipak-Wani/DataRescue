@@ -1,0 +1,49 @@
+{
+ "_note": "Estimates. Prices are list prices as recalled by the author for a US region (Tier 1); verify at https://cloud.google.com/run/pricing, https://cloud.google.com/firestore/pricing, https://cloud.google.com/storage/pricing and https://cloud.google.com/secret-manager/pricing before submission. console_idle_shutdown_seconds is an assumption about how long an instance-billed console stays up after an incident.",
+ "llm": {
+  "provider": "NVIDIA NIM developer endpoint (free for prototyping, Assignment 4 section 3)",
+  "price_per_1m_input_usd": 0.0,
+  "price_per_1m_output_usd": 0.0,
+  "paid_equivalent": {
+   "label": "a hosted large mixture-of-experts model at an assumed $0.40/M input and $1.20/M output (assumption; check the provider's price list)",
+   "price_per_1m_input_usd": 0.4,
+   "price_per_1m_output_usd": 1.2
+  }
+ },
+ "usage_scenario": {
+  "incidents_per_week": 20,
+  "console_page_views_per_week": 600,
+  "label": "a mid-size analytics team: 20 data incidents a week"
+ },
+ "cloud_run": {
+  "vcpu": 1,
+  "memory_gib": 1,
+  "price_per_vcpu_second": 2.4e-05,
+  "price_per_gib_second": 2.5e-06,
+  "price_per_million_requests": 0.4,
+  "free_vcpu_seconds_month": 180000,
+  "free_gib_seconds_month": 360000,
+  "free_requests_month": 2000000,
+  "console_idle_shutdown_seconds": 900
+ },
+ "firestore": {
+  "price_per_100k_reads": 0.06,
+  "price_per_100k_writes": 0.18,
+  "storage_gb": 0.05,
+  "price_per_gb_month": 0.18,
+  "free_reads_per_day": 50000,
+  "free_writes_per_day": 20000
+ },
+ "cloud_storage": {
+  "gb": 1.0,
+  "price_per_gb_month": 0.02
+ },
+ "secret_manager": {
+  "active_versions": 4,
+  "price_per_version_month": 0.06
+ },
+ "artifact_registry": {
+  "gb": 0.6,
+  "price_per_gb_month": 0.1
+ }
+}

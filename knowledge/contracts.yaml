@@ -1,0 +1,116 @@
+# Data contracts for the NorthPeak revenue pipeline.
+# severity "error": must pass before any repair can be proposed for approval, and after it is applied.
+# severity "warn": opens an incident for investigation but does not block a repair (business events can trip it).
+contracts:
+  - id: schema_stable
+    severity: error
+    type: schema
+    tables: [stg_payments, stg_refunds, stg_orders, stg_order_lines, fct_daily_revenue, fct_category_sales, dim_customer_ltv]
+    description: Output columns and types of every step equal the last published snapshot.
+
+  - id: unique_payment
+    severity: error
+    type: unique
+    table: stg_payments
+    key: [payment_id]
+    description: One row per payment_id in stg_payments.
+
+  - id: unique_refund
+    severity: error
+    type: unique
+    table: stg_refunds
+    key: [refund_id]
+    description: One row per refund_id in stg_refunds.
+
+  - id: unique_daily
+    severity: error
+    type: unique
+    table: fct_daily_revenue
+    key: [date]
+    description: One row per date in fct_daily_revenue.
+
+  - id: refunds_positive
+    severity: error
+    type: sql_zero_rows
+    query: SELECT refund_id FROM stg_refunds WHERE amount_usd < 0
+    description: Refund amounts in stg_refunds are positive USD amounts.
+
+  - id: refund_not_above_payment
+    severity: error
+    type: sql_zero_rows
+    query: >
+      SELECT f.refund_id FROM stg_refunds f JOIN stg_payments p ON f.payment_id = p.payment_id
+      WHERE f.amount_usd > p.amount_usd + 0.01
+    description: A refund can never exceed the payment it refunds.
+
+  - id: currency_code_canonical
+    severity: error
+    type: sql_zero_rows
+    query: >
+      SELECT payment_id FROM stg_payments WHERE currency NOT IN (SELECT currency FROM fx_rates)
+    description: Staged payments carry the canonical ISO 4217 code (upper case, as in fx_rates), whatever the source sends.
+
+  - id: refund_matches_policy
+    severity: error
+    type: sql_zero_rows
+    query: >
+      SELECT f.refund_id FROM stg_refunds f JOIN stg_payments p ON f.payment_id = p.payment_id
+      WHERE p.amount_usd >= 1 AND NOT (ABS(f.amount_usd / p.amount_usd - 0.25) <= 0.01
+        OR ABS(f.amount_usd / p.amount_usd - 0.5) <= 0.01 OR ABS(f.amount_usd / p.amount_usd - 1.0) <= 0.01)
+    description: Refund policy allows 25%, 50% or 100% of the payment; any other ratio means a unit or currency error.
+
+  - id: payment_coverage
+    severity: error
+    type: ratio_by_date
+    numerator: SELECT pay_date AS date, COUNT(*) AS n FROM stg_payments GROUP BY 1
+    denominator: SELECT order_date AS date, COUNT(*) AS n FROM stg_orders GROUP BY 1
+    min: 0.80
+    max: 1.02
+    description: Captured payments per day are between 80% and 102% of real orders per day (about 4% of payments fail).
+
+  - id: payment_conservation
+    severity: error
+    type: reconcile_total
+    left: SELECT COUNT(DISTINCT payment_id) AS v FROM stg_payments
+    right: SELECT COUNT(DISTINCT payment_id) AS v FROM raw_payments WHERE LOWER(TRIM(status)) <> 'failed'
+    tolerance_pct: 0.0
+    description: Every payment that did not fail (status compared case-insensitively) appears in stg_payments.
+
+  - id: refund_conservation
+    severity: error
+    type: reconcile_total
+    left: SELECT COUNT(DISTINCT refund_id) AS v FROM stg_refunds
+    right: SELECT COUNT(DISTINCT refund_id) AS v FROM raw_refunds
+    tolerance_pct: 0.0
+    description: Every refund in raw_refunds appears in stg_refunds.
+
+  - id: revenue_matches_sales
+    severity: error
+    type: reconcile_by_date
+    left: SELECT date, gross_usd AS v FROM fct_daily_revenue
+    right: SELECT date, SUM(sales_usd) AS v FROM fct_category_sales GROUP BY 1
+    tolerance_pct: 1.0
+    description: Daily gross revenue from payments matches daily sales from order lines within 1% (FX rounding).
+
+  - id: ltv_matches_revenue
+    severity: error
+    type: reconcile_total
+    left: SELECT SUM(net_usd) AS v FROM dim_customer_ltv
+    right: SELECT SUM(net_usd) AS v FROM fct_daily_revenue
+    tolerance_pct: 0.1
+    description: Total customer lifetime net value equals total net revenue.
+
+  - id: history_preserved
+    severity: error
+    type: preservation
+    tables: [stg_payments, stg_refunds, stg_orders, fct_daily_revenue, fct_category_sales]
+    description: Rows dated before the incident window are identical to the last published snapshot. A repair may not rewrite history that was correct.
+
+  - id: revenue_anomaly
+    severity: warn
+    type: anomaly_by_date
+    query: SELECT date, gross_usd AS v FROM fct_daily_revenue
+    window_days: 28
+    max_ratio: 3.0
+    min_ratio: 0.33
+    description: Daily gross revenue stays within 0.33x to 3x of its trailing 28-day median.

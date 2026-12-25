@@ -1,0 +1,23 @@
+# secrets: never commit these
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*service-account*.json
+credentials*.json
+
+# local state
+.venv/
+var/
+scratch/
+node_modules/
+__pycache__/
+.pytest_cache/
+.DS_Store
+
+# generated
+evals/results/*SCRIPTED*.json
+evals/adversarial_logs_SCRIPTED.json
+docs/slide-*.jpg
+docs/big-*.jpg

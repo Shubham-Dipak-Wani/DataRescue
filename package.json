@@ -1,0 +1,7 @@
+{
+  "name": "datarescue-deck",
+  "private": true,
+  "description": "Builds docs/DataRescue_presentation.pptx from evals/summary.json",
+  "scripts": {"deck": "node scripts/build_deck.js"},
+  "dependencies": {"pptxgenjs": "4.0.1"}
+}

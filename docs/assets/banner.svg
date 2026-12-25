@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="320" viewBox="0 0 1280 320" role="img" aria-label="DataRescue: when dashboard numbers go quietly wrong, find out why and fix it safely">
+  <rect width="1280" height="320" rx="24" fill="#990000"/>
+  <rect x="64" y="128" width="150" height="5" fill="#FFCC00"/>
+  <text x="64" y="104" font-family="Georgia, 'Times New Roman', serif" font-size="58" font-weight="700" fill="#FFFFFF">DataRescue</text>
+  <text x="64" y="176" font-family="Helvetica Neue, Arial, sans-serif" font-size="25" font-weight="600" fill="#FFFFFF">When dashboard numbers go quietly wrong,</text>
+  <text x="64" y="208" font-family="Helvetica Neue, Arial, sans-serif" font-size="25" font-weight="600" fill="#FFFFFF">find out why and fix it safely.</text>
+  <g font-family="Menlo, Consolas, monospace" font-size="15" font-weight="700">
+    <rect x="64" y="240" width="196" height="34" rx="8" fill="#FFCC00"/><text x="80" y="262" fill="#5A0000">89% root cause</text>
+    <rect x="272" y="240" width="196" height="34" rx="8" fill="#FFFFFF"/><text x="288" y="262" fill="#990000">0 unsafe applies</text>
+    <rect x="480" y="240" width="176" height="34" rx="8" fill="#6E0000"/><text x="496" y="262" fill="#FFFFFF">human approves</text>
+  </g>
+  <g font-family="Helvetica Neue, Arial, sans-serif">
+    <rect x="760" y="44" width="456" height="232" rx="16" fill="#FFFFFF"/>
+    <text x="788" y="82" font-size="14" fill="#7A6F6F">dashboard revenue · Mar 2</text>
+    <text x="788" y="124" font-size="38" font-weight="700" fill="#990000">$1,395,047</text>
+    <line x1="788" y1="112" x2="992" y2="112" stroke="#990000" stroke-width="3"/>
+    <text x="1012" y="124" font-size="30" font-weight="700" fill="#1D7A46">$13,950</text>
+    <g font-family="Menlo, Consolas, monospace" font-size="13">
+      <circle cx="796" cy="160" r="6" fill="#990000"/><text x="812" y="165" fill="#3A2F2F">fix 1: amount / 100 · rejected (3,434 rows)</text>
+      <circle cx="796" cy="190" r="6" fill="#1D7A46"/><text x="812" y="195" fill="#3A2F2F">fix 2: convert v2 only · 15/15 contracts pass</text>
+      <circle cx="796" cy="220" r="6" fill="#FFCC00"/><text x="812" y="225" fill="#3A2F2F">waiting for a person to approve</text>
+    </g>
+    <text x="788" y="258" font-size="12" fill="#7A6F6F">Investigator · Repairer · Validator  —  A2A + LangGraph</text>
+  </g>
+</svg>

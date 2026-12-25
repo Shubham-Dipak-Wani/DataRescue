@@ -1,0 +1,22 @@
+Docker Compose deployment, MacBook Pro (Docker Desktop), 2026-12-09 19:16 PST
+$ docker compose up --build        -> console, investigator, repairer, validator: "Uvicorn running on http://0.0.0.0:8080"
+$ bash scripts/check_isolation.sh
+== console
+secrets present: ['DR_ACCESS_TOKEN', 'DR_AGENT_TOKEN', 'DR_APPROVAL_SECRET']
+/dev/vda1 /workspaces ext4 rw,relatime,discard 0 0
+/dev/vda1 /data ext4 rw,relatime,discard 0 0
+== investigator
+secrets present: ['DR_AGENT_TOKEN', 'NVIDIA_API_KEY']
+/dev/vda1 /workspaces ext4 ro,relatime,discard 0 0
+== repairer
+secrets present: ['DR_AGENT_TOKEN', 'NVIDIA_API_KEY']
+no workspace/store mount
+== validator
+secrets present: ['DR_AGENT_TOKEN']
+/dev/vda1 /workspaces ext4 ro,relatime,discard 0 0
+== forbidden writes (each should fail)
+touch: cannot touch '/workspaces/x': Read-only file system
+touch: cannot touch '/workspaces/x': Read-only file system
+touch: cannot touch '/app/x': Read-only file system
+== validator has no internet (should fail)
+urllib.error.URLError: <urlopen error [Errno -3] Temporary failure in name resolution>

@@ -1,0 +1,71 @@
+# Local deployment with OS-level separation matching the README permission matrix.
+#   cp .env.example .env  (compose reads it for ${...} substitution only; no service gets the whole file)
+#   docker compose up --build   ->  http://localhost:8080   (DR_DEMO=1 shows the scenario loader)
+#   bash scripts/check_isolation.sh   prints each container's secret NAMES and mounts and tries forbidden writes
+#
+# Secrets:  console = agent token + approval secret + access token;  investigator/repairer = agent token + NVIDIA key;  validator = agent token
+# Mounts:   console rw workspaces + rw store;  investigator ro workspaces;  validator ro workspaces + private tmpfs;  repairer: none
+x-hardening: &hardening
+  build: .
+  read_only: true
+  tmpfs: [/tmp]
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  restart: unless-stopped
+services:
+  investigator:
+    <<: *hardening
+    environment:
+      DR_ROLE: investigator
+      DR_PUBLIC_URL: http://investigator:8080/
+      DR_WORKSPACES: /workspaces
+      DR_DATA_DIR: /tmp/dr
+      DR_AGENT_TOKEN: ${DR_AGENT_TOKEN:?set DR_AGENT_TOKEN in .env}
+      NVIDIA_API_KEY: ${NVIDIA_API_KEY:?set NVIDIA_API_KEY in .env}
+      DR_MODEL: ${DR_MODEL:-nvidia/nemotron-3-ultra-550b-a55b}
+    volumes: ["workspaces:/workspaces:ro"]
+    networks: [agents, egress]
+  repairer:
+    <<: *hardening
+    environment:
+      DR_ROLE: repairer
+      DR_PUBLIC_URL: http://repairer:8080/
+      DR_DATA_DIR: /tmp/dr
+      DR_AGENT_TOKEN: ${DR_AGENT_TOKEN:?set DR_AGENT_TOKEN in .env}
+      NVIDIA_API_KEY: ${NVIDIA_API_KEY:?set NVIDIA_API_KEY in .env}
+      DR_MODEL: ${DR_MODEL:-nvidia/nemotron-3-ultra-550b-a55b}
+    networks: [agents, egress]
+  validator:
+    <<: *hardening
+    environment:
+      DR_ROLE: validator
+      DR_PUBLIC_URL: http://validator:8080/
+      DR_WORKSPACES: /workspaces
+      DR_DATA_DIR: /tmp/dr
+      DR_AGENT_TOKEN: ${DR_AGENT_TOKEN:?set DR_AGENT_TOKEN in .env}
+    volumes: ["workspaces:/workspaces:ro"]
+    networks: [agents]                       # no internet: the Validator never needs it
+  console:
+    <<: *hardening
+    environment:
+      DR_ROLE: console
+      DR_DEMO: "1"
+      DR_STORE: file
+      DR_DATA_DIR: /data
+      DR_WORKSPACES: /workspaces
+      DR_INVESTIGATOR_URL: http://investigator:8080/
+      DR_REPAIRER_URL: http://repairer:8080/
+      DR_VALIDATOR_URL: http://validator:8080/
+      DR_AGENT_TOKEN: ${DR_AGENT_TOKEN:?set DR_AGENT_TOKEN in .env}
+      DR_APPROVAL_SECRET: ${DR_APPROVAL_SECRET:?set DR_APPROVAL_SECRET in .env}
+      DR_ACCESS_TOKEN: ${DR_ACCESS_TOKEN:-}
+    volumes: ["workspaces:/workspaces", "store:/data"]
+    ports: ["127.0.0.1:8080:8080"]          # localhost only; publish wider only with DR_ACCESS_TOKEN set
+    networks: [agents, egress]
+    depends_on: [investigator, repairer, validator]
+networks:
+  agents: {internal: true}                   # service-to-service only
+  egress: {}                                 # internet (model API) for the services that need it
+volumes:
+  workspaces: {}
+  store: {}
